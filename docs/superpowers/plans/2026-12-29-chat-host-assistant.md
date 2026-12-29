@@ -19,7 +19,7 @@
 - Ollama 주소와 모델 이름은 `backend/src/main/resources/application.yml`에만 둔다. VPS 주소와 계정은 저장소에 적지 않는다.
 - Open WebUI API 키는 환경 변수 `OPEN_WEBUI_API_KEY`로만 받는다. 코드, 설정 파일, 로그, 커밋, 대화에 남기지 않는다.
 - 원격 저장소는 공개(`simjieun/chat-host-assistant`)다. 비밀 값, 실제 대화, VPS 주소, 이메일을 커밋하지 않는다. 구현자는 push 하지 않고, 리뷰가 끝나면 진행자가 `feature/mvp` 브랜치를 push 한다.
-- **작업이 끝날 때마다 진행자가 멈춘다.** 새 코드를 쉬운 말로 설명하고, 사용자가 직접 실행해 본 뒤 다음 작업으로 간다.
+- **2번 작업까지는 끝날 때마다 진행자가 멈춘다.** (3번부터는 사용자 요청으로 멈추지 않고 이어서 진행하고, 설명은 마지막에 모아서 한다.) 새 코드를 쉬운 말로 설명하고, 사용자가 직접 실행해 본 뒤 다음 작업으로 간다.
 
 ## Review Focus
 
@@ -156,6 +156,16 @@ UTF-8 디코더를 `CodingErrorAction.REPORT`로 두고 `MalformedInputException
   - `OllamaException(String message, Throwable cause)` (`RuntimeException`)
   - `POST /api/analysis` → `AnalysisResult` JSON. `priority`는 `높음`, `보통`, `낮음` 중 하나이고 `evidence`는 `null`일 수 있다.
 
+- [ ] **Step 0: 실제 CSV에 맞춰 파서 보완(별도 커밋)**
+
+사용자가 보여준 실제 형식은 제목 줄이 `Date`, `User`, `Message`이고 칸이 쉼표가 아닌 탭일 수 있으며, 중간에 제목 줄이 다시 나온다. `ChatCsvParserTest`에 실패하는 테스트를 먼저 쓰고 `ChatCsvParser`를 고친다. 예시 대화는 지어낸다.
+
+- `readsTabSeparated`: 첫 줄에 탭이 있으면 탭으로 나눈다. 본문의 쉼표는 그대로 남는다.
+- `skipsRepeatedHeader`: 중간에 제목 줄과 같은 줄이 나오면 건너뛴다.
+- `ignoresHeaderCaseAndSpaces`: ` date , USER ,message`도 제목 줄로 읽는다.
+
+커밋: `git add backend && git commit -m "탭으로 나뉜 CSV와 반복된 제목 줄 처리"`
+
 - [ ] **Step 1: 설정 추가** — CPU가 2개뿐이라 숫자를 작게 시작하고, Step 12에서 잰 속도를 보고 바꾼다.
 
 ```yaml
@@ -174,7 +184,7 @@ ollama:
 
 - [ ] **Step 2: 실패하는 `OllamaClientTest` 작성** — `@RestClientTest(OllamaClient.class)`(패키지 `org.springframework.boot.restclient.test.autoconfigure`)와 `MockRestServiceServer`. 테스트 속성으로 `ollama.api-key=test-key`를 준다.
 
-- `sendsNumberedMessages`: `POST http://localhost:3001/ollama/api/chat`로 보낸다. `Authorization` 헤더는 `Bearer test-key`, `$.model`은 `gemma3:4b`, `$.stream`은 `false`, `$.options.num_ctx`는 4096, `$.format.type`은 `object`, 마지막 메시지 `content`에 `[1] 2026-12-28 14:02:00 민수: 회비 어디로 보내요?`가 들어 있다.
+- `sendsNumberedMessages`: `POST http://localhost:3001/ollama/api/chat`로 보낸다. `Authorization` 헤더는 `Bearer test-key`, `$.model`은 `gemma3:4b`, `$.stream`은 `false`, `$.options.num_ctx`는 4096, `$.format.type`은 `object`, 마지막 메시지 `content`에 `[1] 민수: 회비 어디로 보내요?`가 들어 있고 날짜는 들어 있지 않다. (날짜는 글자 수를 많이 차지해 분석할 수 있는 메시지가 절반 가까이 줄어든다. 화면에 보일 날짜는 Spring이 번호로 찾아 붙인다.)
 - `readsAnswer`: 응답 `{"message":{"content":"<AiAnswer JSON 문자열>"}}`를 `AiAnswer`로 바꾼다.
 - `failsOnBrokenJson`: `content`가 `{"summary":`이면 `OllamaException`, 문구는 `AI 답변을 읽지 못했습니다. 다시 시도해 주세요.`
 - `failsOnServerError`: 500 응답과 연결 실패(`withException(new IOException())`) 모두 `OllamaException`, 문구는 `AI에 연결하지 못했습니다. SSH 터널과 Open WebUI가 켜져 있는지 확인해 주세요.`
@@ -191,6 +201,7 @@ ollama:
 - summary: 대화 전체를 3문장 이내로 요약한다.
 - topics: 주요 주제를 최대 5개, 짧은 단어로 쓴다.
 - actions: 방장이 해야 할 일만 최대 10개 쓴다. 답을 못 받은 질문, 공지할 내용, 갈등이나 불만, 안 지켜진 약속에서 찾는다. 없으면 빈 목록으로 둔다.
+- "사진", "이모티콘", "동영상"처럼 첨부를 나타내는 말만 있는 메시지는 무시한다.
 - messageNumber: 그 할 일의 근거가 되는 메시지의 대괄호 안 번호를 쓴다.
 대화에 없는 내용을 지어내지 않는다.
 ```
@@ -198,17 +209,17 @@ ollama:
 - [ ] **Step 5: 통과 확인** — 같은 명령 → `BUILD SUCCESSFUL`
 - [ ] **Step 6: 실패하는 `AnalysisServiceTest` 작성** — Spring 없이 실제 `ChatCsvParser`와 Mockito로 만든 가짜 `OllamaClient`를 생성자에 넣고 `maxChars`는 20으로 둔다.
 
-- `analyzesOnlyRecentMessages`: 본문이 10자인 메시지 3개 → 최근 2개만 원래 순서로 AI에 보낸다. `totalMessages` 3, `analyzedMessages` 2, `from`과 `to`는 보낸 첫 메시지와 끝 메시지의 날짜
-- `cutsOneTooLongMessage`: 마지막 메시지가 30자 → 그 메시지만 앞 20자로 잘라 보낸다. `analyzedMessages` 1
+- `analyzesOnlyRecentMessages`: 이름 2자, 본문 8자인 메시지 3개 → 최근 2개만 원래 순서로 AI에 보낸다. `totalMessages` 3, `analyzedMessages` 2, `from`과 `to`는 보낸 첫 메시지와 끝 메시지의 날짜
+- `cutsOneTooLongMessage`: 마지막 메시지가 이름 2자, 본문 30자 → 그 메시지만 본문을 앞 18자로 잘라 보낸다. `analyzedMessages` 1
 - `attachesEvidence`: `messageNumber` 1 → AI에 보낸 첫 메시지가 `evidence`에 들어간다.
 - `leavesEvidenceEmptyForUnknownNumber`: `messageNumber` 0과 99 → 할 일은 남고 `evidence`는 `null`
 
 - [ ] **Step 7: 실패 확인** — `./gradlew test --tests '*AnalysisServiceTest'`
-- [ ] **Step 8: `AnalysisService(ChatCsvParser parser, OllamaClient ollamaClient, @Value("${ollama.max-chars}") int maxChars)` 구현** — 분량은 메시지 본문 글자 수로 세고, 파일은 오래된 순서라고 가정한다.
+- [ ] **Step 8: `AnalysisService(ChatCsvParser parser, OllamaClient ollamaClient, @Value("${ollama.max-chars}") int maxChars)` 구현** — 분량은 이름과 본문의 글자 수를 더해 세고(짧은 메시지가 많으면 본문만 세서는 `num-ctx`를 넘는다), 파일은 오래된 순서라고 가정한다.
 - [ ] **Step 9: 통과 확인** — 같은 명령 → `BUILD SUCCESSFUL`
 - [ ] **Step 10: 컨트롤러 테스트를 새 응답으로 변경** — `@MockitoBean`을 `AnalysisService`로 바꾸고 `returnsMessageCount`를 `returnsAnalysis`(200, `$.summary`와 `$.actionItems[0].evidence.sender` 확인)로 바꾼다. `returns502WhenOllamaFails`(502, `$.message` 확인)를 추가한다.
 - [ ] **Step 11: 실패를 확인한 뒤 `AnalysisController`와 `ApiExceptionHandler` 수정** — 이후 `./gradlew test` → `BUILD SUCCESSFUL`
-- [ ] **Step 12: 직접 실행** — 사용자가 `ssh -N -L 3001:localhost:3000 사용자@VPS주소`를 켜고, Spring을 실행할 터미널에서 `read -rs OPEN_WEBUI_API_KEY && export OPEN_WEBUI_API_KEY`로 키를 넣은 뒤 `./gradlew bootRun`을 실행한다. Task 2의 `curl`을 다시 실행 → 요약과 할 일이 나온다. 걸린 시간과 한국어 품질을 보고 `max-chars`나 모델을 바꿀지 사용자와 정한다. 터널을 끄고 다시 실행 → 연결 안내 문구가 나온다.
+- [ ] **Step 12: 직접 실행(진행자와 사용자가 함께, 구현자는 건너뜀)** — 사용자가 `ssh -N -L 3001:localhost:3000 사용자@VPS주소`를 켜고, Spring을 실행할 터미널에서 `read -rs OPEN_WEBUI_API_KEY && export OPEN_WEBUI_API_KEY`로 키를 넣은 뒤 `./gradlew bootRun`을 실행한다. Task 2의 `curl`을 다시 실행 → 요약과 할 일이 나온다. 걸린 시간과 한국어 품질을 보고 `max-chars`나 모델을 바꿀지 사용자와 정한다. 터널을 끄고 다시 실행 → 연결 안내 문구가 나온다.
 - [ ] **Step 13: 커밋** — `git add backend && git commit -m "Ollama 요약과 액션 아이템 추가"`
 
 ---
