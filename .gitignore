@@ -1,0 +1,6 @@
+.DS_Store
+.idea/
+*.csv
+.env
+.env.*
+.private-words

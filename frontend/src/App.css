@@ -1,0 +1,122 @@
+:root {
+  --text: #1f2328;
+  --muted: #59636e;
+  --bg: #fff;
+  --border: #d1d9e0;
+  --high: #b42318;
+  --medium: #92600a;
+  --low: #47663b;
+
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font: 16px/1.6 system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e6edf3;
+    --muted: #9da7b3;
+    --bg: #15171b;
+    --border: #3a404a;
+    --high: #ff8a80;
+    --medium: #e3b341;
+    --low: #8ccf7e;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+  /* 긴 주소나 낱말이 있어도 좁은 화면에서 가로로 넘치지 않게 한다. */
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin-top: 1.5rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.1rem;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+input[type='file'] {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+}
+
+button {
+  padding: 0.4rem 1rem;
+  font: inherit;
+}
+
+[role='alert'] {
+  color: var(--high);
+}
+
+.range,
+.evidence {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.topics li {
+  padding: 0.1rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+
+.actions {
+  padding: 0;
+  list-style: none;
+}
+
+.actions li {
+  margin-bottom: 1rem;
+}
+
+.actions label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.evidence {
+  margin: 0.25rem 0 0 1.6rem;
+  white-space: pre-wrap;
+}
+
+.priority-high {
+  color: var(--high);
+}
+
+.priority-medium {
+  color: var(--medium);
+}
+
+.priority-low {
+  color: var(--low);
+}
