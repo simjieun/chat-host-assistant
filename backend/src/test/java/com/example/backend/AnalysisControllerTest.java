@@ -25,21 +25,32 @@ class AnalysisControllerTest {
 	private MockMvc mockMvc;
 
 	@MockitoBean
-	private ChatCsvParser parser;
+	private AnalysisService analysisService;
 
 	@Test
-	void 메시지_개수를_돌려준다() throws Exception {
-		ChatMessage message = new ChatMessage("2026-12-28 14:02:00", "민수", "안녕하세요");
-		when(parser.parse(any())).thenReturn(List.of(message, message));
+	void 분석_결과를_돌려준다() throws Exception {
+		ChatMessage evidence = new ChatMessage("2026-12-28 14:02:00", "민수", "회비 어디로 보내요?");
+		when(analysisService.analyze(any())).thenReturn(new AnalysisResult(1, 1, evidence.date(), evidence.date(),
+				"회비 문의", List.of("회비"), List.of(new AnalysisResult.ActionItem("계좌 안내", "높음", evidence))));
 
 		mockMvc.perform(multipart("/api/analysis").file(FILE))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.messageCount").value(2));
+				.andExpect(jsonPath("$.summary").value("회비 문의"))
+				.andExpect(jsonPath("$.actionItems[0].evidence.sender").value("민수"));
+	}
+
+	@Test
+	void AI_호출이_실패하면_502를_돌려준다() throws Exception {
+		when(analysisService.analyze(any())).thenThrow(new OllamaException("이유", null));
+
+		mockMvc.perform(multipart("/api/analysis").file(FILE))
+				.andExpect(status().isBadGateway())
+				.andExpect(jsonPath("$.message").value("이유"));
 	}
 
 	@Test
 	void 잘못된_CSV는_400을_돌려준다() throws Exception {
-		when(parser.parse(any())).thenThrow(new InvalidCsvException("이유"));
+		when(analysisService.analyze(any())).thenThrow(new InvalidCsvException("이유"));
 
 		mockMvc.perform(multipart("/api/analysis").file(FILE))
 				.andExpect(status().isBadRequest())
@@ -48,7 +59,7 @@ class AnalysisControllerTest {
 
 	@Test
 	void 너무_큰_파일은_413을_돌려준다() throws Exception {
-		when(parser.parse(any())).thenThrow(new MaxUploadSizeExceededException(10));
+		when(analysisService.analyze(any())).thenThrow(new MaxUploadSizeExceededException(10));
 
 		mockMvc.perform(multipart("/api/analysis").file(FILE))
 				.andExpect(status().isContentTooLarge())

@@ -17,6 +17,12 @@ public class ApiExceptionHandler {
 		return new ErrorResponse(e.getMessage());
 	}
 
+	@ExceptionHandler(OllamaException.class)
+	@ResponseStatus(HttpStatus.BAD_GATEWAY)
+	public ErrorResponse handleOllamaFailure(OllamaException e) {
+		return new ErrorResponse(e.getMessage());
+	}
+
 	@ExceptionHandler(MissingServletRequestPartException.class)
 	@ResponseStatus(HttpStatus.BAD_REQUEST)
 	public ErrorResponse handleMissingFile() {
