@@ -7,6 +7,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 명령
 
 ```bash
+# 저장소 루트
+scripts/check.sh     # 커밋 전 전체 검사(테스트, 빌드, 린트, 훅 테스트). 실패한 항목만 로그가 나온다
+scripts/e2e.sh       # VPS 없이 가짜 AI와 Chrome으로 업로드부터 결과까지 확인
+scripts/doctor.sh    # 터널, Spring, 화면 중 꺼진 것과 켜는 방법
+
 # backend/ (Java 21, Spring Boot 4)
 ./gradlew bootRun
 ./gradlew test
@@ -37,6 +42,7 @@ npm run lint     # oxlint
 
 ## 저장소 규칙
 
+- 구현 코드는 Bash가 아니라 Edit이나 Write로 고친다. 그래야 TDD 가드(`.claude/hooks/tdd-guard.sh`)가 짝 테스트를 확인한다.
 - 원격 저장소가 공개다. 실제 대화와 닉네임, VPS 주소, API 키를 코드, 테스트, 문서에 넣지 않는다. 테스트 대화는 지어낸 것을 쓴다.
 - Ollama 포트(11434)를 인터넷에 열지 않는다. 접속은 SSH 터널로만 한다.
 - 설계와 계획 문서는 `docs/superpowers/`에 있다.

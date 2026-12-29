@@ -1,0 +1,44 @@
+#!/bin/bash
+# 공개 저장소에 올리기 전에 개인정보를 찾아 push를 막는다.
+# 켜기: git config core.hooksPath .githooks
+# 실제 닉네임이나 VPS 주소는 .private-words에 한 줄에 하나씩 적는다(커밋되지 않는다).
+# 규칙을 바꾸면 pre-push.test.sh도 고친다.
+
+REMOTE=$1
+ZERO='^0+$'
+
+EMAIL='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
+IP='(^|[^0-9.])([0-9]{1,3}\.){3}[0-9]{1,3}([^0-9]|$)'
+KEY='(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{16,}'
+HOME_PATH='/Users/[A-Za-z0-9]'
+
+# 중간 커밋도 공개되므로, 원격에 없는 커밋마다 메시지와 추가된 줄을 본다.
+outgoing() {
+  git log --format=%B "$1" --not --remotes="$REMOTE" | sed 's/^/커밋 메시지: /'
+  git -c core.quotepath=off log -p --no-color --no-ext-diff --format= "$1" --not --remotes="$REMOTE" \
+    | awk '/^\+\+\+ /{file=substr($0, 7); next} /^\+/{print file ": " substr($0, 2)}'
+}
+
+# 내 컴퓨터를 뜻하는 주소와 커밋 서명의 noreply 주소는 개인정보가 아니다.
+without_allowed() {
+  sed -E -e 's/(^|[^0-9.])(127\.0\.0\.1|0\.0\.0\.0)([^0-9]|$)/\1(로컬)\3/g' -e 's/noreply@[A-Za-z0-9.-]+/(noreply)/g'
+}
+
+WORDS=$(grep -v '^[[:space:]]*$' .private-words 2>/dev/null)
+
+found=''
+while read -r _ local_sha _ _; do
+  [[ $local_sha =~ $ZERO ]] && continue # 브랜치 삭제
+  lines=$(outgoing "$local_sha" | without_allowed)
+  found+=$(printf '%s\n' "$lines" | grep -E "$EMAIL|$IP|$KEY|$HOME_PATH")
+  [ -n "$WORDS" ] && found+=$'\n'$(printf '%s\n' "$lines" | grep -iF -e "$WORDS")
+done
+
+found=$(printf '%s\n' "$found" | grep -v '^$' | sort -u)
+if [ -n "$found" ]; then
+  echo "개인정보로 보이는 내용이 있어 push를 막았습니다."
+  printf '%s\n' "$found" | head -20 | cut -c1-200
+  echo "내용을 지우고 커밋을 고친 뒤 다시 push하세요. 중간 커밋에만 있어도 공개됩니다."
+  exit 1
+fi >&2
+exit 0

@@ -49,6 +49,8 @@ npm run dev
 
 브라우저에서 `http://localhost:5173`을 열고 CSV 파일을 고른 뒤 **분석하기**를 누른다.
 
+잘 안 되면 새 터미널에서 `scripts/doctor.sh`를 실행한다. 셋 중 꺼진 것과 켜는 방법을 알려준다.
+
 ## CSV 형식
 
 - 첫 줄은 `Date,User,Message` 또는 `날짜,이름,메시지`
@@ -77,6 +79,16 @@ npm run dev
 ## 테스트
 
 ```bash
-cd backend && ./gradlew test
-cd ../frontend && npm test && npm run build && npm run lint
+scripts/check.sh   # 테스트, 빌드, 린트를 한 번에
+scripts/e2e.sh     # VPS 없이 가짜 AI로 화면까지 확인 (Chrome 필요)
 ```
+
+## 개인정보 검사 켜기
+
+저장소를 받은 뒤 한 번 실행하면, push할 때마다 이메일, IP, API 키, 사용자 폴더 경로를 찾아 막는다.
+
+```bash
+git config core.hooksPath .githooks
+```
+
+실제 닉네임이나 VPS 주소처럼 나만 아는 단어는 저장소 루트의 `.private-words`에 한 줄에 하나씩 적는다. 이 파일은 커밋되지 않는다.

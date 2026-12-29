@@ -29,9 +29,9 @@ Claude가 구현 코드를 쓰기 직전에 짝이 되는 테스트 파일이 �
 
 - `.claude/hooks/tdd-guard.sh`: 가드
 - `.claude/hooks/tdd-guard.test.sh`: 가드 테스트
-- `.claude/settings.json`: `PreToolUse`의 `Edit|Write`에 등록
+- `.claude/settings.json`: `PreToolUse`의 `Edit|Write|Bash`에 등록
 
 ## 하지 않는 것
 
-- Bash(`sed` 등)로 파일을 고치는 것은 검사하지 않는다.
+- Bash로 구현 코드를 쓰는 명령은 짝 테스트를 확인하지 않고 막은 뒤 Edit이나 Write를 쓰게 한다. 명령의 글자만 보므로 드물게 놓치거나 잘못 막을 수 있다.
 - 테스트를 실행하거나 실패 여부를 확인하지 않는다.
