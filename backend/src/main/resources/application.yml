@@ -10,6 +10,7 @@ spring:
       connect-timeout: 5s
       read-timeout: 10m
 server:
+  address: 127.0.0.1
   tomcat:
     max-swallow-size: -1
 ollama:
@@ -17,4 +18,5 @@ ollama:
   api-key: ${OPEN_WEBUI_API_KEY:}
   model: gemma3:4b
   num-ctx: 4096
+  num-predict: 1024
   max-chars: 2000

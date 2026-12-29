@@ -16,9 +16,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.client.RestClient;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+
+import tools.jackson.databind.ObjectMapper;
 
 // MockRestServiceServer는 실제 HTTP를 거치지 않으므로, 진짜 서버를 띄워 요청 모양을 확인한다.
 @SpringBootTest(properties = "spring.http.clients.read-timeout=1s")
@@ -39,6 +42,12 @@ class OllamaHttpTest {
 
 	@Autowired
 	private OllamaClient client;
+
+	@Autowired
+	private RestClient.Builder builder;
+
+	@Autowired
+	private ObjectMapper objectMapper;
 
 	@DynamicPropertySource
 	static void ollamaUrl(DynamicPropertyRegistry registry) {
@@ -79,6 +88,19 @@ class OllamaHttpTest {
 		delayMillis = 2000;
 
 		assertFails("AI 답변이 너무 오래 걸려 멈췄습니다. 잠시 후 다시 시도해 주세요.");
+	}
+
+	@Test
+	void 헤더에_쓸_수_없는_키는_보내지_않고_API_키_안내를_한다() {
+		for (String apiKey : List.of("dummy가", "dummy\u001b[A", "dummy\n")) {
+			OllamaClient badKeyClient = new OllamaClient(builder, objectMapper,
+					"http://localhost:" + SERVER.getAddress().getPort(), apiKey, "model", 4096, 1024);
+
+			assertThatThrownBy(() -> badKeyClient.analyze(MESSAGES))
+					.isInstanceOf(OllamaException.class)
+					.hasMessage("Open WebUI API 키를 확인해 주세요.")
+					.hasNoCause();
+		}
 	}
 
 	private void assertFails(String message) {

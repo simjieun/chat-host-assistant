@@ -10,6 +10,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class AnalysisService {
 
+	// AI에 보낼 때 줄마다 붙는 "[번호] ", ": ", 줄바꿈도 분량이라 함께 센다.
+	private static final int LINE_OVERHEAD = 10;
+
 	private final ChatCsvParser parser;
 	private final OllamaClient ollamaClient;
 	private final int maxChars;
@@ -50,11 +53,11 @@ public class AnalysisService {
 	}
 
 	private int length(ChatMessage message) {
-		return message.sender().length() + message.text().length();
+		return message.sender().length() + message.text().length() + LINE_OVERHEAD;
 	}
 
 	private ChatMessage cut(ChatMessage message) {
-		int end = Math.max(0, maxChars - message.sender().length());
+		int end = Math.max(0, maxChars - message.sender().length() - LINE_OVERHEAD);
 		// 이모지는 두 칸짜리라 가운데를 자르면 글자가 깨진다.
 		if (end > 0 && Character.isHighSurrogate(message.text().charAt(end - 1))) {
 			end--;

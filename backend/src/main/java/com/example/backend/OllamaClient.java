@@ -46,16 +46,22 @@ public class OllamaClient {
 	private static final String API_KEY_MESSAGE = "Open WebUI API 키를 확인해 주세요.";
 	private static final String BROKEN_ANSWER_MESSAGE = "AI 답변을 읽지 못했습니다. 다시 시도해 주세요.";
 
+	// 한글이나 제어 문자가 섞인 키를 그대로 보내면, 키가 담긴 예외가 로그에 남는다.
+	private static final String HEADER_SAFE = "[\\x20-\\x7E]*";
+
 	private final RestClient restClient;
 	private final ObjectMapper objectMapper;
 	private final String model;
 	private final int numCtx;
+	private final int numPredict;
+	private final boolean isApiKeySendable;
 
 	public OllamaClient(RestClient.Builder builder, ObjectMapper objectMapper,
 			@Value("${ollama.base-url}") String baseUrl,
 			@Value("${ollama.api-key}") String apiKey,
 			@Value("${ollama.model}") String model,
-			@Value("${ollama.num-ctx}") int numCtx) {
+			@Value("${ollama.num-ctx}") int numCtx,
+			@Value("${ollama.num-predict}") int numPredict) {
 		this.restClient = builder
 				.baseUrl(baseUrl)
 				.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
@@ -63,6 +69,8 @@ public class OllamaClient {
 		this.objectMapper = objectMapper;
 		this.model = model;
 		this.numCtx = numCtx;
+		this.numPredict = numPredict;
+		this.isApiKeySendable = apiKey.matches(HEADER_SAFE);
 	}
 
 	public AiAnswer analyze(List<ChatMessage> messages) {
@@ -79,10 +87,13 @@ public class OllamaClient {
 	}
 
 	private ChatResponse send(String conversation) {
+		if (!isApiKeySendable) {
+			throw new OllamaException(API_KEY_MESSAGE, null);
+		}
 		Map<String, Object> request = Map.of(
 				"model", model,
 				"stream", false,
-				"options", Map.of("num_ctx", numCtx),
+				"options", Map.of("num_ctx", numCtx, "num_predict", numPredict),
 				"format", ANSWER_SCHEMA,
 				"messages", List.of(
 						new Message("system", SYSTEM_PROMPT),

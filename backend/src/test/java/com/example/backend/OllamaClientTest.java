@@ -59,6 +59,7 @@ class OllamaClientTest {
 				.andExpect(jsonPath("$.model").value("gemma3:4b"))
 				.andExpect(jsonPath("$.stream").value(false))
 				.andExpect(jsonPath("$.options.num_ctx").value(4096))
+				.andExpect(jsonPath("$.options.num_predict").value(1024))
 				.andExpect(jsonPath("$.format.type").value("object"))
 				.andExpect(jsonPath("$.messages[-1].content").value(allOf(
 						containsString("[1] 민수: 회비 어디로 보내요?"),

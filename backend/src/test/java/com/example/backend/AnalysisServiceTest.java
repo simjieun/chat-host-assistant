@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class AnalysisServiceTest {
 
 	private final OllamaClient ollamaClient = mock(OllamaClient.class);
-	private final AnalysisService service = new AnalysisService(new ChatCsvParser(), ollamaClient, 20);
+	private final AnalysisService service = new AnalysisService(new ChatCsvParser(), ollamaClient, 40);
 
 	@Test
 	void 최근_메시지만_분석한다() throws IOException {
@@ -43,7 +43,7 @@ class AnalysisServiceTest {
 				d2,지영,일이삼사오육칠팔구십일이삼사오육칠팔구십일이삼사오육칠팔구십
 				""");
 
-		verify(ollamaClient).analyze(List.of(new ChatMessage("d2", "지영", "일이삼사오육칠팔구십일이삼사오육칠팔")));
+		verify(ollamaClient).analyze(List.of(new ChatMessage("d2", "지영", "일이삼사오육칠팔구십일이삼사오육칠팔구십일이삼사오육칠팔")));
 		assertThat(result.analyzedMessages()).isEqualTo(1);
 	}
 
@@ -51,9 +51,20 @@ class AnalysisServiceTest {
 	void 이모지는_반으로_자르지_않는다() throws IOException {
 		answerWith();
 
-		analyze("d1,지영,일이삼사오육칠팔구십일이삼사오육칠😀끝\n");
+		analyze("d1,지영,일이삼사오육칠팔구십일이삼사오육칠팔구십일이삼사오육칠😀끝\n");
 
-		verify(ollamaClient).analyze(List.of(new ChatMessage("d1", "지영", "일이삼사오육칠팔구십일이삼사오육칠")));
+		verify(ollamaClient).analyze(List.of(new ChatMessage("d1", "지영", "일이삼사오육칠팔구십일이삼사오육칠팔구십일이삼사오육칠")));
+	}
+
+	@Test
+	void 짧은_메시지가_많으면_줄마다_붙는_글자도_센다() throws IOException {
+		answerWith();
+		AnalysisService largeService = new AnalysisService(new ChatCsvParser(), ollamaClient, 2000);
+		String csv = "Date,User,Message\n" + "d1,가나다,ㅋㅋ\n".repeat(400);
+
+		AnalysisResult result = largeService.analyze(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
+
+		assertThat(result.analyzedMessages()).isEqualTo(133);
 	}
 
 	@Test
