@@ -78,6 +78,25 @@ class ChatCsvParserTest {
 		assertRejected("Date,User,Message\n2026-12-28 14:02:00,민수,\"안녕\n", "CSV 형식이 올바르지 않습니다.");
 	}
 
+	@Test
+	void 탭으로_나뉜_파일을_읽는다() throws IOException {
+		assertThat(parse("Date\tUser\tMessage\n2026-12-28 14:02:00\t민수\t토요일, 7시, 강남역\n"))
+				.containsExactly(new ChatMessage("2026-12-28 14:02:00", "민수", "토요일, 7시, 강남역"));
+	}
+
+	@Test
+	void 중간에_반복된_제목_줄은_건너뛴다() throws IOException {
+		assertThat(parse("Date,User,Message\n2026-12-28 14:02:00,민수,회비 어디로 보내요?\n"
+				+ "Date,User,Message\n2026-12-28 14:02:00,민수,회비 어디로 보내요?\n"))
+				.containsExactly(QUESTION, QUESTION);
+	}
+
+	@Test
+	void 제목_줄의_대소문자와_공백은_무시한다() throws IOException {
+		assertThat(parse(" date , USER ,message\n2026-12-28 14:02:00,민수,회비 어디로 보내요?\n"))
+				.containsExactly(QUESTION);
+	}
+
 	private List<ChatMessage> parse(String csv) throws IOException {
 		return parser.parse(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
 	}
