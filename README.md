@@ -11,7 +11,7 @@ React(5173) ──CSV──> Spring(8080) ──SSH 터널(3001)──> VPS의 O
 
 ## 필요한 것
 
-- Java 21, Node.js
+- Java 21, Node.js 24.15 이상(24 LTS)
 - Open WebUI와 Ollama가 켜져 있는 VPS, Open WebUI API 키
 
 ## 켜는 순서
@@ -21,10 +21,10 @@ React(5173) ──CSV──> Spring(8080) ──SSH 터널(3001)──> VPS의 O
 ### 1. SSH 터널 (터미널 1)
 
 ```bash
-ssh -N -L 3001:localhost:3000 사용자@VPS주소
+ssh -o ServerAliveInterval=30 -N -L 3001:localhost:3000 사용자@VPS주소
 ```
 
-아무 글자도 안 나오면 연결된 것이다. 분석하는 동안 켜 둔다.
+아무 글자도 안 나오면 연결된 것이다. 분석하는 동안 켜 둔다. `ServerAliveInterval=30`은 답을 기다리는 동안 조용한 연결이 끊기지 않게 30초마다 신호를 보낸다.
 
 ### 2. API 키와 Spring (터미널 2)
 
@@ -67,6 +67,8 @@ npm run dev
 
 `backend/src/main/resources/application.yml`의 `ollama.model`을 고치고 Spring을 다시 켠다. 분석하는 분량은 같은 파일의 `ollama.max-chars`다.
 
+모델 이름이 틀려도 화면에는 연결 안내가 나온다. Spring 로그의 `status`가 400이나 404면 모델 이름을 확인한다.
+
 ## 주의
 
 - **Ollama 포트(11434)를 인터넷에 열지 않는다.** 인증이 없어 누구나 쓸 수 있게 된다. 접속은 SSH 터널로만 한다.
@@ -76,5 +78,5 @@ npm run dev
 
 ```bash
 cd backend && ./gradlew test
-cd frontend && npm test && npm run build && npm run lint
+cd ../frontend && npm test && npm run build && npm run lint
 ```
