@@ -1,6 +1,9 @@
 package com.example.backend;
 
+import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpTimeoutException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -30,15 +33,16 @@ public class OllamaClient {
 			""";
 
 	// AI가 AiAnswer 모양의 JSON으로만 답하게 하는 JSON Schema
-	private static final Map<String, Object> ANSWER_SCHEMA = objectSchema(Map.of(
+	private static final Map<String, Object> ANSWER_SCHEMA = objectSchema(
 			"summary", Map.of("type", "string"),
 			"topics", Map.of("type", "array", "items", Map.of("type", "string")),
-			"actions", Map.of("type", "array", "items", objectSchema(Map.of(
+			"actions", Map.of("type", "array", "items", objectSchema(
 					"title", Map.of("type", "string"),
 					"priority", Map.of("type", "string", "enum", List.of("높음", "보통", "낮음")),
-					"messageNumber", Map.of("type", "integer"))))));
+					"messageNumber", Map.of("type", "integer"))));
 
 	private static final String CONNECTION_MESSAGE = "AI에 연결하지 못했습니다. SSH 터널과 Open WebUI가 켜져 있는지 확인해 주세요.";
+	private static final String TIMEOUT_MESSAGE = "AI 답변이 너무 오래 걸려 멈췄습니다. 잠시 후 다시 시도해 주세요.";
 	private static final String API_KEY_MESSAGE = "Open WebUI API 키를 확인해 주세요.";
 	private static final String BROKEN_ANSWER_MESSAGE = "AI 답변을 읽지 못했습니다. 다시 시도해 주세요.";
 
@@ -92,8 +96,18 @@ public class OllamaClient {
 		} catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
 			throw new OllamaException(API_KEY_MESSAGE, e);
 		} catch (RestClientException e) {
-			throw new OllamaException(CONNECTION_MESSAGE, e);
+			throw new OllamaException(isReadTimeout(e) ? TIMEOUT_MESSAGE : CONNECTION_MESSAGE, e);
 		}
+	}
+
+	// 연결 시간 초과는 서버에 닿지도 못한 것이므로 읽기 시간 초과와 구분한다.
+	private boolean isReadTimeout(Throwable error) {
+		for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+			if (cause instanceof HttpTimeoutException) {
+				return !(cause instanceof HttpConnectTimeoutException);
+			}
+		}
+		return false;
 	}
 
 	private AiAnswer readAnswer(ChatResponse response) {
@@ -114,7 +128,13 @@ public class OllamaClient {
 	}
 
 	// 모든 필드가 필수인 객체의 JSON Schema를 만든다.
-	private static Map<String, Object> objectSchema(Map<String, Object> properties) {
+	// AI는 속성 순서대로 답을 쓰므로, 순서가 실행마다 바뀌는 Map.of 대신 LinkedHashMap을 쓴다.
+	private static Map<String, Object> objectSchema(String name1, Object schema1,
+			String name2, Object schema2, String name3, Object schema3) {
+		Map<String, Object> properties = new LinkedHashMap<>();
+		properties.put(name1, schema1);
+		properties.put(name2, schema2);
+		properties.put(name3, schema3);
 		return Map.of("type", "object", "properties", properties, "required", List.copyOf(properties.keySet()));
 	}
 

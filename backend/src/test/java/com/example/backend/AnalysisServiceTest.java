@@ -67,6 +67,20 @@ class AnalysisServiceTest {
 	}
 
 	@Test
+	void 근거_번호는_AI에_보낸_목록을_기준으로_한다() throws IOException {
+		answerWith(new AiAnswer.Action("답장", "높음", 1));
+
+		AnalysisResult result = analyze("""
+				d1,민수,첫번째메시지입니
+				d2,지영,두번째메시지입니
+				d3,현우,세번째메시지입니
+				""");
+
+		assertThat(result.actionItems().getFirst().evidence())
+				.isEqualTo(new ChatMessage("d2", "지영", "두번째메시지입니"));
+	}
+
+	@Test
 	void 없는_번호는_근거를_비운다() throws IOException {
 		answerWith(new AiAnswer.Action("첫째", "보통", 0), new AiAnswer.Action("둘째", "낮음", 99));
 

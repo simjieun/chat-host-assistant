@@ -1,22 +1,31 @@
 package com.example.backend;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @WebMvcTest(AnalysisController.class)
+@ExtendWith(OutputCaptureExtension.class)
 class AnalysisControllerTest {
 
 	private static final MockMultipartFile FILE = new MockMultipartFile("file", "chat.csv", "text/csv", new byte[0]);
@@ -46,6 +55,21 @@ class AnalysisControllerTest {
 		mockMvc.perform(multipart("/api/analysis").file(FILE))
 				.andExpect(status().isBadGateway())
 				.andExpect(jsonPath("$.message").value("이유"));
+	}
+
+	@Test
+	void AI_실패_원인은_클래스_이름과_상태_코드만_로그에_남긴다(CapturedOutput output) throws Exception {
+		HttpServerErrorException cause = HttpServerErrorException.create("비밀 예외 메시지",
+				HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error", HttpHeaders.EMPTY,
+				"비밀 응답 본문".getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
+		when(analysisService.analyze(any())).thenThrow(new OllamaException("이유", cause));
+
+		mockMvc.perform(multipart("/api/analysis").file(FILE))
+				.andExpect(status().isBadGateway());
+
+		assertThat(output)
+				.contains("WARN", "InternalServerError", "status=500")
+				.doesNotContain("비밀");
 	}
 
 	@Test

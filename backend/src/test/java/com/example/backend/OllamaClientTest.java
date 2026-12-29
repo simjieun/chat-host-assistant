@@ -14,6 +14,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.io.IOException;
+import java.net.http.HttpConnectTimeoutException;
 import java.util.List;
 import java.util.Map;
 
@@ -23,9 +24,11 @@ import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.http.client.MockClientHttpRequest;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseCreator;
 
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @RestClientTest(value = OllamaClient.class, properties = "ollama.api-key=test-key")
@@ -68,6 +71,24 @@ class OllamaClientTest {
 	}
 
 	@Test
+	void 답변_형식의_속성_순서를_고정한다() {
+		server.expect(requestTo(URL))
+				.andExpect(request -> {
+					JsonNode properties = objectMapper
+							.readTree(((MockClientHttpRequest) request).getBodyAsString())
+							.at("/format/properties");
+					assertThat(properties.propertyNames()).containsExactly("summary", "topics", "actions");
+					assertThat(properties.at("/actions/items/properties").propertyNames())
+							.containsExactly("title", "priority", "messageNumber");
+				})
+				.andRespond(answer(ANSWER));
+
+		client.analyze(MESSAGES);
+
+		server.verify();
+	}
+
+	@Test
 	void 답변을_읽는다() {
 		server.expect(requestTo(URL)).andRespond(answer(ANSWER));
 
@@ -92,6 +113,7 @@ class OllamaClientTest {
 	void 서버_오류와_연결_실패를_알린다() {
 		assertFails(withStatus(HttpStatus.INTERNAL_SERVER_ERROR), CONNECTION_MESSAGE);
 		assertFails(withException(new IOException()), CONNECTION_MESSAGE);
+		assertFails(withException(new HttpConnectTimeoutException("연결 시간 초과")), CONNECTION_MESSAGE);
 	}
 
 	@Test

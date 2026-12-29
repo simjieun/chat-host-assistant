@@ -78,7 +78,7 @@ class OllamaHttpTest {
 	void 응답_시간_제한이_적용된다() {
 		delayMillis = 2000;
 
-		assertFails("AI에 연결하지 못했습니다. SSH 터널과 Open WebUI가 켜져 있는지 확인해 주세요.");
+		assertFails("AI 답변이 너무 오래 걸려 멈췄습니다. 잠시 후 다시 시도해 주세요.");
 	}
 
 	private void assertFails(String message) {
