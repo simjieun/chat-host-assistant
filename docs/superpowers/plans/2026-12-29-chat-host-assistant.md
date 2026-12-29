@@ -45,7 +45,7 @@
 `chat-host-assistant`에서 실행한다. Git 저장소와 브랜치는 이미 있다. 루트 `.gitignore`에는 `.DS_Store`, `.idea/`, `*.csv`를 넣는다(실제 대화 파일이 커밋되는 것을 막음).
 
 ```bash
-curl -fsS -o backend.zip 'https://start.spring.io/starter.zip?type=gradle-project&language=java&bootVersion=4.2.1.RELEASE&javaVersion=21&groupId=com.example&artifactId=backend&name=backend&packageName=com.example.backend&dependencies=web,spring-restclient&configurationFileFormat=yaml'
+curl -fsS -o backend.zip 'https://start.spring.io/starter.zip?type=gradle-project&language=java&bootVersion=4.2.1&javaVersion=21&groupId=com.example&artifactId=backend&name=backend&packageName=com.example.backend&dependencies=web,spring-restclient&configurationFileFormat=yaml'
 unzip -q backend.zip -d backend && rm backend.zip
 mv backend/src/main/resources/application.yaml backend/src/main/resources/application.yml
 ```
