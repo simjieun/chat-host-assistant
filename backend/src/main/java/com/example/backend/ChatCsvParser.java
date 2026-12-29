@@ -24,7 +24,8 @@ public class ChatCsvParser {
 	private static final int COLUMN_COUNT = 3;
 
 	public List<ChatMessage> parse(InputStream input) throws IOException {
-		List<CSVRecord> records = readRecords(decodeUtf8(input));
+		String csv = decodeUtf8(input);
+		List<CSVRecord> records = readRecords(csv);
 		if (records.isEmpty()) {
 			throw new InvalidCsvException("CSV에 메시지가 없습니다.");
 		}
@@ -38,7 +39,7 @@ public class ChatCsvParser {
 				continue;
 			}
 			if (record.size() != COLUMN_COUNT) {
-				throw new InvalidCsvException(record.getRecordNumber() + "번째 줄의 칸 수가 3개가 아닙니다.");
+				throw new InvalidCsvException(lineNumberOf(record, csv) + "번째 줄의 칸 수가 3개가 아닙니다.");
 			}
 			if (!record.get(2).isBlank()) {
 				messages.add(new ChatMessage(record.get(0), record.get(1), record.get(2)));
@@ -71,6 +72,15 @@ public class ChatCsvParser {
 		} catch (UncheckedIOException e) {
 			throw new InvalidCsvException("CSV 형식이 올바르지 않습니다.");
 		}
+	}
+
+	// getRecordNumber()는 여러 줄짜리 메시지를 하나로 세고 빈 줄은 세지 않아, 앞에 있는 줄을 직접 센다.
+	private long lineNumberOf(CSVRecord record, String csv) {
+		int start = (int) record.getCharacterPosition();
+		while (csv.charAt(start) == '\r' || csv.charAt(start) == '\n') {
+			start++;
+		}
+		return csv.substring(0, start).lines().count() + 1;
 	}
 
 	// 첫 줄에 탭이 있으면 탭으로 나뉜 파일로 본다.

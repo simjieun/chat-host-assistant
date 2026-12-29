@@ -49,6 +49,12 @@ class ChatCsvParserTest {
 	}
 
 	@Test
+	void 공백만_있는_메시지는_건너뛴다() throws IOException {
+		assertThat(parse("Date,User,Message\n2026-12-28 14:01:00,영희,\"  \n \"\n2026-12-28 14:02:00,민수,회비 어디로 보내요?\n"))
+				.containsExactly(QUESTION);
+	}
+
+	@Test
 	void 모르는_제목_줄은_거절한다() {
 		assertRejected("a,b,c\n1,2,3\n", "CSV 첫 줄은 \"Date,User,Message\" 또는 \"날짜,이름,메시지\"여야 합니다.");
 	}
@@ -56,6 +62,12 @@ class ChatCsvParserTest {
 	@Test
 	void 칸_수가_틀리면_거절한다() {
 		assertRejected("Date,User,Message\n2026-12-28 14:02:00,민수\n", "2번째 줄의 칸 수가 3개가 아닙니다.");
+	}
+
+	@Test
+	void 칸_수가_틀린_줄은_파일의_실제_줄_번호로_알린다() {
+		assertRejected("Date,User,Message\nd1,민수,\"첫 줄😀\n둘째 줄\n셋째 줄\"\nd2,지영\n", "5번째 줄의 칸 수가 3개가 아닙니다.");
+		assertRejected("Date,User,Message\r\nd1,민수,안녕\r\n\r\nd2,지영\r\n", "4번째 줄의 칸 수가 3개가 아닙니다.");
 	}
 
 	@Test
@@ -82,6 +94,12 @@ class ChatCsvParserTest {
 	void 탭으로_나뉜_파일을_읽는다() throws IOException {
 		assertThat(parse("Date\tUser\tMessage\n2026-12-28 14:02:00\t민수\t토요일, 7시, 강남역\n"))
 				.containsExactly(new ChatMessage("2026-12-28 14:02:00", "민수", "토요일, 7시, 강남역"));
+	}
+
+	@Test
+	void 쉼표로_나뉜_파일은_메시지에_탭이_있어도_쉼표로_나눈다() throws IOException {
+		assertThat(parse("Date,User,Message\n2026-12-28 14:02:00,민수,토요일\t7시\n"))
+				.containsExactly(new ChatMessage("2026-12-28 14:02:00", "민수", "토요일\t7시"));
 	}
 
 	@Test

@@ -3,6 +3,7 @@ package com.example.backend;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
@@ -90,6 +91,18 @@ class OllamaClientTest {
 	}
 
 	@Test
+	void 우선순위는_높음_보통_낮음으로만_답하게_한다() {
+		server.expect(requestTo(URL))
+				.andExpect(jsonPath("$.format.properties.actions.items.properties.priority.enum")
+						.value(contains("높음", "보통", "낮음")))
+				.andRespond(answer(ANSWER));
+
+		client.analyze(MESSAGES);
+
+		server.verify();
+	}
+
+	@Test
 	void 답변을_읽는다() {
 		server.expect(requestTo(URL)).andRespond(answer(ANSWER));
 
@@ -104,6 +117,8 @@ class OllamaClientTest {
 
 	@Test
 	void 필드가_빠진_답변은_실패한다() {
+		assertFails(answer("{\"topics\":[],\"actions\":[]}"), BROKEN_ANSWER_MESSAGE);
+		assertFails(answer("{\"summary\":\"요약\",\"actions\":[]}"), BROKEN_ANSWER_MESSAGE);
 		assertFails(answer("{\"summary\":\"요약\",\"topics\":[]}"), BROKEN_ANSWER_MESSAGE);
 		assertFails(answer("{\"summary\":\"요약\",\"topics\":[],\"actions\":[null]}"), BROKEN_ANSWER_MESSAGE);
 		assertFails(answer("null"), BROKEN_ANSWER_MESSAGE);
